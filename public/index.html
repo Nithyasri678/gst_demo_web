@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GST Business Registry</title>
+<meta name="claude:search" content="An independent demo GST business registry with made-up records. You can search, browse a directory, submit and track enrollments and try a demo developer API.">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@700;800&family=Plus+Jakarta+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#ffffff;--card:#fff;--ink:#12345b;--mute:#4d607a;--line:#dbe3ee;--on:#fff;--link:#1565a8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'Plus Jakarta Sans',system-ui,sans-serif}
+h1,h2,.brand,.num{font-family:Manrope,system-ui,sans-serif;line-height:1.15}
+header{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;padding:10px 5%;background:var(--card);border-bottom:1px solid var(--line)}
+.brand{font-size:1.15rem;font-weight:800}
+nav{display:flex;flex-wrap:wrap;gap:4px}
+button,input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 12px;max-width:100%}
+button{cursor:pointer}
+nav button{border:0;border-bottom:2px solid transparent;border-radius:0}
+nav [aria-current=true]{border-bottom-color:var(--link);font-weight:600}
+.go{background:var(--ink);color:var(--on);font-weight:600}
+main{max-width:1215px;margin:auto;padding:32px 20px}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:40px;align-items:center}
+h1{font-size:clamp(2rem,4.5vw,3rem);margin:12px 0}
+.kicker{color:var(--link);font-size:.8rem;letter-spacing:.05em;text-transform:uppercase}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin:12px 0;overflow-wrap:anywhere}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.row input{flex:1;min-width:220px}
+.link{border:0;padding:0 4px;color:var(--link);font:13px monospace}
+.photo{aspect-ratio:1;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:linear-gradient(135deg,#dbe8f4,#7fa3c7 55%,#12345b)}
+.photo img{width:100%;height:100%;object-fit:cover}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));background:var(--card);border:1px solid var(--line);border-radius:8px;margin-top:32px}
+.stats div{padding:14px 20px;border-right:1px solid var(--line);font-size:.85rem;color:var(--mute)}
+.num{display:block;font-size:1.6rem;color:var(--ink);font-weight:800}
+small{color:var(--mute)}
+.api{max-width:1076px;margin:auto}
+.back{border:0;background:none;color:var(--link);padding:0 0 16px}
+.panel{padding:30px;border-radius:14px}
+.wide{display:block;width:100%;margin-top:8px;padding:12px}
+.scroll{overflow-x:auto;padding:0}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{text-align:left;padding:12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.bad{background:#fdecec;color:#b42318;border:0;font-weight:600}
+pre{overflow-x:auto;font-size:13px}
+</style>
+</head>
+<body>
+<header><span class="brand">GST Business Registry</span><nav id="nav"></nav><button class="go" data-tab="Account">Login / Register</button></header>
+<main id="view"></main>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const C='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const check=a=>{let s=0;[...a].forEach((c,i)=>{const v=C.indexOf(c)*(i%2?2:1);s+=Math.floor(v/36)+v%36});return C[(36-s%36)%36]};
+const seed=['27 Sample Traders','29 Demo Software Works','19 Example Foods','33 Mock Textiles','34 Test Stationers','32 Dummy Spice House','07 Specimen Hardware','36 Placeholder Pharma'].map((x,i)=>{const a=x.slice(0,2)+'ZZZCZ000'+(i+1)+'Z1Z';return{gstin:a+check(a),name:x.slice(3)}});
+let S={user:'',keys:[],hits:0,subs:[]},fresh='';
+try{S=JSON.parse(localStorage.getItem('gstreg'))||S}catch(e){}
+S.keys=S.keys||[];
+const save=()=>{try{localStorage.setItem('gstreg',JSON.stringify(S))}catch(e){}};
+let tab='Home',mode='gstin';
+const find=(q,m)=>seed.filter(r=>(m?r[m]:r.gstin+r.name).toLowerCase().includes(q.trim().toLowerCase()));
+const cards=l=>l.map(r=>`<div class="card"><strong>${r.name}</strong><br><code>${r.gstin}</code><br><small>Demonstration record</small></div>`).join('')||'<p>No demo record matches. Try a sample GSTIN or browse the Directory.</p>';
+const box=()=>`<div class="card"><div class="row"><button data-mode="gstin" class="${mode==='gstin'?'go':''}">Search by GSTIN</button><button data-mode="name" class="${mode==='name'?'go':''}">Search by Business Name</button></div>
+<div class="row"><input id="q" aria-label="Search" placeholder="${mode==='gstin'?'Enter 15-digit GSTIN':'Enter business name'}"><button class="go" data-a="search">Search Registry →</button></div>
+<small>Sample demo GSTINs:</small> ${seed.slice(0,3).map(r=>`<button class="link" data-a="sample" data-v="${r.gstin}">${r.gstin}</button>`).join('')}</div><div id="res" role="status"></div>`;
+const note='<small>Independent platform notice: Not an official Government of India or GSTN portal. All records are demonstration data.</small>';
+const views={
+Home:()=>`<div class="hero"><div><div class="kicker">Independent Indian GST registry & API platform</div><h1>GST Business Information<br>at Your Fingertips</h1><p>Look up GSTIN registration profiles, browse clearly labeled demonstration records, manage business enrollments, and try GST lookup APIs.</p>${box()}${note}</div><div class="photo"><img src="photo.jpg" alt="Office desk" onerror="this.remove()"></div></div>
+<div class="stats">${[['Indexed Business Profiles',seed.length,'0 authorized · '+seed.length+' demo'],['Enrollment Submissions',S.subs.length,'Tracked in this browser'],['API Developers',S.keys.length?1:0,'Demo accounts here'],['Recorded API Requests',S.hits,'Live Provider: Demo Mode']].map(x=>`<div>${x[0]}<span class="num">${x[1]}</span>${x[2]}</div>`).join('')}</div>`,
+'GSTIN Search':()=>'<h2>GSTIN Search</h2>'+box()+note,
+Directory:()=>'<h2>Directory</h2>'+cards(seed),
+Services:()=>'<h2>Services</h2><div class="card">Profile lookup by GSTIN or name</div><div class="card">Business enrollment with status tracking</div><div class="card">Demo developer API</div>',
+Enrollment:()=>'<h2>Enroll a business</h2><p>Use a made-up name. Nothing is sent anywhere.</p><div class="row"><input id="biz" aria-label="Business name" placeholder="Business name"><button class="go" data-a="enroll">Submit enrollment</button></div><p id="res" role="status"></p>',
+Track:()=>'<h2>Track enrollments</h2>'+(S.subs.map(s=>`<div class="card"><strong>${s.id}</strong>: ${esc(s.name)}<br><small>Received (demo)</small></div>`).join('')||'<p>No submissions yet. Start on the Enrollment page.</p>'),
+'Developer API':()=>`<div class="api"><button class="back" data-tab="Home">← Back to home</button><div class="kicker">Developer access</div><h1>API access</h1><p>Create an API key for an authorized agent. Each key can read only the demo records.</p>
+<div class="card panel"><h2>Generate API key</h2><label for="agent"><strong>Agent / application name</strong></label><input id="agent" class="wide" placeholder="MSME Loan Analysis Agent"><button class="go wide" data-a="newkey">Generate API key →</button><p id="msg" role="status">${fresh?'Copy this key now, it is shown only once: <code>'+fresh+'</code>':''}</p></div>
+<h2>Your API keys</h2><div class="card scroll"><table><tr><th>Name</th><th>Key prefix</th><th>Created</th><th>Last used</th><th>Status</th><th>Action</th></tr>${S.keys.map((k,i)=>`<tr><td>${esc(k.name)}</td><td><code>${k.k.slice(0,16)}</code></td><td>${k.created}</td><td>${k.used||'Never'}</td><td>${k.off?'Revoked':'Active'}</td><td>${k.off?'':`<button class="bad" data-a="revoke" data-i="${i}">Revoke</button>`}</td></tr>`).join('')||'<tr><td colspan="6">No keys yet. Generate one above.</td></tr>'}</table></div>
+<h2>Test a key</h2><p>Simulated endpoint: GET /v1/gstin</p><div class="row"><input id="key" aria-label="API key" placeholder="Paste API key"><input id="arg" aria-label="GSTIN" value="${seed[0].gstin}"><button class="go" data-a="send">Send request</button></div><pre id="res" class="card">The response appears here.</pre></div>`,
+Account:()=>S.user?`<h2>Signed in as ${esc(S.user)}</h2><button data-a="out">Sign out</button>`:'<h2>Demo sign-in</h2><p>Just pick a display name. No password is needed.</p><div class="row"><input id="uname" aria-label="Display name" placeholder="Display name"><button class="go" data-a="in">Continue</button></div>'
+};
+function render(){
+ $('#nav').innerHTML=Object.keys(views).slice(0,7).map(n=>`<button data-tab="${n}" aria-current="${n===tab}">${n}</button>`).join('');
+ $('#view').innerHTML=views[tab]();
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const d=b.dataset;
+ if(d.tab){tab=d.tab;return render()}
+ if(d.mode){mode=d.mode;return render()}
+ if(d.a==='sample'){mode='gstin';render();$('#q').value=d.v;$('#res').innerHTML=cards(find(d.v,'gstin'))}
+ if(d.a==='search'){const q=$('#q').value;$('#res').innerHTML=q.trim()?cards(find(q,mode)):'<p>Type something to search for.</p>'}
+ if(d.a==='enroll'){const n=$('#biz').value.trim();if(!n){$('#res').textContent='Enter a business name first.';return}const id='ENR-'+(1001+S.subs.length);S.subs.push({id,name:n});save();$('#biz').value='';$('#res').textContent='Submitted. Your tracking number is '+id}
+ if(d.a==='in'){const n=$('#uname').value.trim();if(n){S.user=n;save();render()}}
+ if(d.a==='out'){S.user='';save();render()}
+ if(d.a==='newkey'){const n=$('#agent').value.trim();if(!n){$('#msg').textContent='Enter an agent name first.';return}fresh='gst_demo_'+Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');S.keys.push({name:n,k:fresh,created:new Date().toLocaleDateString('en-CA'),used:'',off:false});save();render();fresh=''}
+ if(d.a==='revoke'){S.keys[d.i].off=true;save();render()}
+ if(d.a==='send'){const k=S.keys.find(k=>!k.off&&k.k===$('#key').value.trim()),ok=!!k,out=$('#res').textContent,arg=$('#arg').value,key=$('#key').value;if(ok){S.hits++;k.used=new Date().toLocaleString();save();render();$('#arg').value=arg;$('#key').value=key}$('#res').textContent=JSON.stringify(ok?{status:200,demo:true,data:find($('#arg').value,'gstin')}:{status:401,error:'Invalid API key'},null,2)}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='q')$('[data-a=search]').click()});
+render();
+</script>
+</body>
+</html>
